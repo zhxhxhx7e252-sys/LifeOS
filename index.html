@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#10131c">
+<title>LifeOS</title>
+
+<style>
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    background:#10131c;
+    color:white;
+    padding:15px;
+}
+
+header{
+    padding:20px 5px;
+}
+
+header h1{
+    color:#8b7bff;
+    font-size:30px;
+}
+
+header p{
+    color:#9ca3af;
+    margin-top:8px;
+}
+
+.card{
+    background:#1b2030;
+    padding:18px;
+    border-radius:18px;
+    margin-bottom:15px;
+    border:1px solid #292e40;
+}
+
+.card h2{
+    margin-bottom:15px;
+    font-size:18px;
+}
+
+.stats{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+}
+
+.stat{
+    background:#242b3d;
+    border-radius:15px;
+    padding:15px;
+}
+
+.stat span{
+    color:#aab1c3;
+    font-size:13px;
+}
+
+.stat h3{
+    margin-top:10px;
+    font-size:25px;
+    color:#8b7bff;
+}
+
+input,textarea{
+    width:100%;
+    padding:13px;
+    margin:7px 0;
+    background:#10131c;
+    color:white;
+    border:1px solid #343b50;
+    border-radius:12px;
+    outline:none;
+}
+
+button{
+    border:none;
+    border-radius:12px;
+    padding:12px;
+    background:#7565ef;
+    color:white;
+    width:100%;
+    margin-top:8px;
+    font-size:15px;
+    cursor:pointer;
+}
+
+button:active{
+    opacity:.7;
+}
+
+.item{
+    background:#252c3d;
+    padding:12px;
+    border-radius:12px;
+    margin-top:8px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    overflow-wrap:anywhere;
+}
+
+.item button{
+    width:auto;
+    margin:0;
+    padding:8px 12px;
+    background:#e05252;
+    flex-shrink:0;
+}
+
+.done{
+    text-decoration:line-through;
+    opacity:.5;
+}
+
+nav{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:8px;
+    margin-bottom:15px;
+}
+
+nav button{
+    font-size:12px;
+    background:#252c3d;
+}
+
+.section{
+    display:none;
+}
+
+.section.active{
+    display:block;
+}
+
+.small{
+    font-size:12px;
+    color:#9ca3af;
+}
+
+footer{
+    text-align:center;
+    color:#777;
+    padding:20px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>⚡ LifeOS</h1>
+    <p id="date"></p>
+    <p>مساحتك الخاصة لتنظيم حياتك.</p>
+</header>
+
+<div class="stats">
+    <div class="stat">
+        <span>مهام اليوم</span>
+        <h3 id="taskCount">0</h3>
+    </div>
+
+    <div class="stat">
+        <span>إجمالي المصروفات</span>
+        <h3 id="moneyCount">0</h3>
+    </div>
+
+    <div class="stat">
+        <span>أهدافك</span>
+        <h3 id="goalCount">0</h3>
+    </div>
+
+    <div class="stat">
+        <span>ملاحظات</span>
+        <h3 id="noteCount">0</h3>
+    </div>
+</div>
+
+<nav>
+    <button onclick="showSection('tasks')">📋 المهام</button>
+    <button onclick="showSection('money')">💰 المال</button>
+    <button onclick="showSection('goals')">🎯 الأهداف</button>
+    <button onclick="showSection('notes')">📝 الملاحظات</button>
+</nav>
+
+<!-- المهام -->
+<div id="tasks" class="section active">
+    <div class="card">
+        <h2>📋 قائمة المهام</h2>
+        <input id="taskInput" placeholder="اكتب مهمة جديدة">
+        <button onclick="addTask()">إضافة مهمة +</button>
+        <div id="tasksList"></div>
+    </div>
+</div>
+
+<!-- المصروفات -->
+<div id="money" class="section">
+    <div class="card">
+        <h2>💰 إدارة المصروفات</h2>
+        <input id="moneyInput" placeholder="اسم المصروف">
+        <input id="amountInput" type="number" placeholder="المبلغ بالجنيه">
+        <button onclick="addMoney()">تسجيل المصروف</button>
+        <div id="moneyList"></div>
+    </div>
+</div>
+
+<!-- الأهداف -->
+<div id="goals" class="section">
+    <div class="card">
+        <h2>🎯 أهدافي</h2>
+        <input id="goalInput" placeholder="هدف جديد">
+        <button onclick="addGoal()">إضافة هدف</button>
+        <div id="goalsList"></div>
+    </div>
+</div>
+
+<!-- الملاحظات -->
+<div id="notes" class="section">
+    <div class="card">
+        <h2>📝 ملاحظاتي</h2>
+        <textarea id="noteInput" rows="4" placeholder="اكتب أي حاجة عايز تحفظها..."></textarea>
+        <button onclick="addNote()">حفظ الملاحظة</button>
+        <div id="notesList"></div>
+    </div>
+</div>
+
+<footer>
+    LifeOS | إصدار شخصي 💜
+</footer>
+
+<script>
+
+let tasks = JSON.parse(localStorage.getItem("tasks") || "[]");
+let money = JSON.parse(localStorage.getItem("money") || "[]");
+let goals = JSON.parse(localStorage.getItem("goals") || "[]");
+let notes = JSON.parse(localStorage.getItem("notes") || "[]");
+
+document.getElementById("date").innerText =
+    new Date().toLocaleDateString("ar-EG",{
+        weekday:"long",
+        year:"numeric",
+        month:"long",
+        day:"numeric"
+    });
+
+function save(){
+    localStorage.setItem("tasks",JSON.stringify(tasks));
+    localStorage.setItem("money",JSON.stringify(money));
+    localStorage.setItem("goals",JSON.stringify(goals));
+    localStorage.setItem("notes",JSON.stringify(notes));
+    render();
+}
+
+function showSection(id){
+    document.querySelectorAll(".section").forEach(s=>{
+        s.classList.remove("active");
+    });
+    document.getElementById(id).classList.add("active");
+}
+
+function addTask(){
+    let value=document.getElementById("taskInput").value.trim();
+    if(!value)return;
+
+    tasks.push({text:value,done:false});
+    document.getElementById("taskInput").value="";
+    save();
+}
+
+function toggleTask(i){
+    tasks[i].done=!tasks[i].done;
+    save();
+}
+
+function deleteTask(i){
+    tasks.splice(i,1);
+    save();
+}
+
+function addMoney(){
+    let name=document.getElementById("moneyInput").value.trim();
+    let amount=Number(document.getElementById("amountInput").value);
+
+    if(!name || amount<=0)return;
+
+    money.push({name,amount});
+    document.getElementById("moneyInput").value="";
+    document.getElementById("amountInput").value="";
+    save();
+}
+
+function deleteMoney(i){
+    money.splice(i,1);
+    save();
+}
+
+function addGoal(){
+    let value=document.getElementById("goalInput").value.trim();
+    if(!value)return;
+
+    goals.push({text:value,done:false});
+    document.getElementById("goalInput").value="";
+    save();
+}
+
+function toggleGoal(i){
+    goals[i].done=!goals[i].done;
+    save();
+}
+
+function deleteGoal(i){
+    goals.splice(i,1);
+    save();
+}
+
+function addNote(){
+    let value=document.getElementById("noteInput").value.trim();
+    if(!value)return;
+
+    notes.push(value);
+    document.getElementById("noteInput").value="";
+    save();
+}
+
+function deleteNote(i){
+    notes.splice(i,1);
+    save();
+}
+
+function render(){
+
+    // المهام
+    document.getElementById("tasksList").innerHTML=
+        tasks.map((t,i)=>`
+        <div class="item">
+            <span class="${t.done?'done':''}" onclick="toggleTask(${i})">
+                ${t.done?'✅':'⏳'} ${escapeHTML(t.text)}
+            </span>
+            <button onclick="deleteTask(${i})">حذف</button>
+        </div>`).join("");
+
+    // المصروفات
+    document.getElementById("moneyList").innerHTML=
+        money.map((m,i)=>`
+        <div class="item">
+            <span>${escapeHTML(m.name)} — ${m.amount} جنيه</span>
+            <button onclick="deleteMoney(${i})">حذف</button>
+        </div>`).join("");
+
+    // الأهداف
+    document.getElementById("goalsList").innerHTML=
+        goals.map((g,i)=>`
+        <div class="item">
+            <span class="${g.done?'done':''}" onclick="toggleGoal(${i})">
+                ${g.done?'🏆':'🎯'} ${escapeHTML(g.text)}
+            </span>
+            <button onclick="deleteGoal(${i})">حذف</button>
+        </div>`).join("");
+
+    // الملاحظات
+    document.getElementById("notesList").innerHTML=
+        notes.map((n,i)=>`
+        <div class="item">
+            <span>${escapeHTML(n)}</span>
+            <button onclick="deleteNote(${i})">حذف</button>
+        </div>`).join("");
+
+    // الإحصائيات
+    document.getElementById("taskCount").innerText=tasks.length;
+    document.getElementById("moneyCount").innerText=
+        money.reduce((sum,m)=>sum+m.amount,0);
+    document.getElementById("goalCount").innerText=goals.length;
+    document.getElementById("noteCount").innerText=notes.length;
+}
+
+function escapeHTML(value){
+    return String(value).replace(/[&<>"']/g,c=>({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#39;"
+    }[c]));
+}
+
+render();
+
+</script>
+
+</body>
+</html>
